@@ -1,86 +1,68 @@
-import OpenAI from "openai";
-
 const fallbacks = [
   {
-    keywords: ["water", "h2o", "ice", "steam"],
-    response: "Water (H2O) is a polar inorganic compound. Each molecule consists of one oxygen atom covalently bonded to two hydrogen atoms. Due to its polar nature and ability to form hydrogen bonds, water has a high specific heat capacity, high surface tension, and is known as the 'universal solvent'. It is essential for all known forms of life."
+    keywords: ["water", "h2o", "ice", "steam", "solvent"],
+    response: "Water (H2O) is a polar inorganic compound. Each molecule consists of one oxygen atom covalently bonded to two hydrogen atoms. Because water is polar, it forms hydrogen bonds and has a high specific heat capacity, high surface tension, and strong solvent ability. It is essential for life."
   },
   {
-    keywords: ["carbon dioxide", "co2", "dry ice"],
-    response: "Carbon Dioxide (CO2) is a chemical compound composed of one carbon atom covalently double-bonded to two oxygen atoms. It is a gas at room temperature and is vital for photosynthesis in plants. It also acts as a greenhouse gas in the Earth's atmosphere, trapping heat."
+    keywords: ["carbon dioxide", "co2", "dry ice", "carbon-dioxide"],
+    response: "Carbon dioxide (CO2) is a molecule made of one carbon atom double-bonded to two oxygen atoms. It is released during respiration and combustion, and it is used by plants in photosynthesis. It is also a greenhouse gas that helps trap heat in the atmosphere."
   },
   {
-    keywords: ["salt", "nacl", "sodium chloride"],
-    response: "Sodium Chloride (NaCl), commonly known as table salt, is an ionic compound. It consists of sodium (Na+) and chloride (Cl-) ions organized in a cubic crystal lattice. It is formed through ionic bonding, where sodium transfers an electron to chlorine, resulting in strong electrostatic attraction."
+    keywords: ["salt", "nacl", "sodium chloride", "table salt"],
+    response: "Sodium chloride (NaCl) is an ionic compound made of Na+ and Cl− ions. The ions are arranged in a crystal lattice, and the attraction between opposite charges gives salt its solid structure. It forms through ionic bonding, where sodium transfers an electron to chlorine."
   },
   {
-    keywords: ["acid", "base", "ph", "alkali", "neutralize", "neutralisation"],
-    response: "Acids are substances with a pH less than 7 that donate hydrogen ions (H+) in aqueous solutions (e.g., Hydrochloric Acid, HCl). Bases are substances with a pH greater than 7 that accept hydrogen ions or donate hydroxide ions (OH-) (e.g., Sodium Hydroxide, NaOH). A pH of 7 is neutral. Mixing an acid and a base results in a neutralization reaction, producing salt and water."
+    keywords: ["acid", "base", "ph", "alkali", "neutralize", "neutralise"],
+    response: "Acids are substances that give off H+ ions in water and usually have a pH below 7. Bases accept H+ or provide OH− ions and usually have a pH above 7. A pH of 7 is neutral. When acids and bases react, they can neutralize each other to form salt and water."
   },
   {
-    keywords: ["periodic table", "element", "atomic number"],
-    response: "The Periodic Table organizes all known chemical elements by ascending atomic number (number of protons). Elements are arranged in horizontal rows called 'periods' and vertical columns called 'groups'. Elements in the same group share similar chemical properties and valence electron configurations."
+    keywords: ["periodic table", "element", "atomic number", "periodic"],
+    response: "The periodic table organizes chemical elements by increasing atomic number, which is the number of protons in the nucleus. Elements in the same column, or group, usually have similar chemical properties. Rows are called periods."
   },
   {
-    keywords: ["bond", "covalent", "ionic", "metallic"],
-    response: "Chemical bonding is how atoms connect to form molecules or lattices. There are three primary types:\n1. Covalent Bonding: Atoms share electron pairs (e.g., H2O, CO2).\n2. Ionic Bonding: Electrons are transferred from a metal to a non-metal, creating charged ions that attract (e.g., NaCl).\n3. Metallic Bonding: Electrons are shared in a 'sea' of delocalized electrons among metal atoms."
+    keywords: ["bond", "covalent", "ionic", "metallic", "chemical bond"],
+    response: "Chemical bonds hold atoms together. Covalent bonds involve shared electrons, ionic bonds involve transfer of electrons and electrostatic attraction, and metallic bonds involve a shared sea of electrons among metal atoms. The bond type depends on the atoms involved."
   },
   {
     keywords: ["photosynthesis", "glucose", "plant"],
-    response: "Photosynthesis is the chemical process where plants convert carbon dioxide (CO2) and water (H2O) into glucose (C6H12O6) and oxygen (O2) using solar energy captured by chlorophyll. The chemical equation is:\n6CO2 + 6H2O + Light Energy -> C6H12O6 + 6O2"
+    response: "Photosynthesis is the process plants use to make glucose from carbon dioxide and water using light energy captured by chlorophyll. The simplified reaction is: 6CO2 + 6H2O + light → C6H12O6 + 6O2."
   },
   {
     keywords: ["organic", "alkane", "alkene", "hydrocarbon"],
-    response: "Organic chemistry is the study of carbon-based compounds. Hydrocarbons are organic compounds consisting entirely of hydrogen and carbon. They include:\n- Alkanes: Single carbon-carbon bonds (saturated, e.g., Methane, Propane).\n- Alkenes: At least one double carbon-carbon bond (unsaturated, e.g., Ethene).\n- Alkynes: At least one triple carbon-carbon bond (e.g., Ethyne)."
+    response: "Organic chemistry is the study of carbon-containing compounds. Hydrocarbons contain only hydrogen and carbon. Alkanes have single bonds, alkenes contain at least one double bond, and alkynes contain at least one triple bond."
   },
   {
     keywords: ["quantum", "orbital", "schrodinger", "electron cloud"],
-    response: "Quantum Chemistry applies quantum mechanics to chemical systems. Unlike classical models, electrons are not in fixed orbits but exist in 'orbitals' (electron clouds) representing the probability distribution of finding an electron. The wave function of these electrons is described by the famous Schrödinger Equation."
+    response: "Quantum chemistry explains matter using quantum mechanics. Electrons are not in fixed paths like planets; instead, they occupy orbitals, which are regions of probability. The Schrödinger equation describes how the electron wave function behaves."
   },
   {
     keywords: ["reaction", "exothermic", "endothermic", "catalyst"],
-    response: "A chemical reaction reorganizes chemical bonds to transform reactants into products. \n- Exothermic reactions release energy, usually as heat (e.g., combustion).\n- Endothermic reactions absorb energy (e.g., photosynthesis).\n- A Catalyst speeds up the reaction rate by lowering the activation energy without being consumed."
+    response: "A chemical reaction rearranges atoms and bonds to form new substances. Exothermic reactions release heat, endothermic reactions absorb heat, and catalysts speed up reactions by lowering activation energy without being used up."
+  },
+  {
+    keywords: ["molecule", "atom", "electron", "proton", "neutron"],
+    response: "Atoms are the basic units of matter. They contain protons and neutrons in the nucleus, with electrons moving around the nucleus. Molecules are formed when two or more atoms are chemically bonded together."
   }
 ];
 
 export async function askAI(question) {
-  const envApiKey = import.meta.env.VITE_OPENROUTER_API_KEY || import.meta.env.VITE_OPENAI_API_KEY;
+  const trimmedQuestion = (question || "").trim();
 
-  if (envApiKey) {
-    try {
-      const client = new OpenAI({
-        baseURL: "https://openrouter.ai/api/v1",
-        apiKey: envApiKey,
-        dangerouslyAllowBrowser: true,
-      });
-
-      const completion = await client.chat.completions.create({
-        model: "openai/gpt-3.5-turbo",
-        messages: [
-          {
-            role: "system",
-            content: "You are a smart chemistry AI tutor helping students learn easily.",
-          },
-          {
-            role: "user",
-            content: question,
-          },
-        ],
-      });
-
-      return completion.choices[0].message.content;
-    } catch (error) {
-      console.error("API error, using local tutor model:", error);
-    }
+  if (!trimmedQuestion) {
+    return "Please ask a chemistry question so I can help you.";
   }
 
-  // Look for matching keywords for smart tutor responses
-  const cleanQuestion = question.toLowerCase();
+  const cleanQuestion = trimmedQuestion.toLowerCase();
+
   for (const item of fallbacks) {
-    if (item.keywords.some(keyword => cleanQuestion.includes(keyword))) {
+    if (item.keywords.some((keyword) => cleanQuestion.includes(keyword))) {
       return item.response;
     }
   }
 
-  return "Chemistry is the branch of science concerned with the substances of which matter is composed, the investigation of their properties and reactions, and the use of such reactions to form new substances. Feel free to ask about water, acids, bases, chemical bonds, organic chemistry, reactions, or quantum orbitals!";
-}
+  if (cleanQuestion.includes("how") || cleanQuestion.includes("why") || cleanQuestion.includes("what")) {
+    return `Chemistry is the study of matter, its properties, and how substances change through reactions. For example, water is H2O, acids have low pH, and bonds determine how atoms connect. If you ask about a specific topic like water, acids, salts, atoms, or reactions, I can explain it in simple student-friendly language.`;
+  }
+
+  return "I can explain basic chemistry topics like water, acids, bases, molecules, bonds, reactions, and the periodic table. Try asking a question such as 'What is water?' or 'What is an ionic bond?'";
+}
