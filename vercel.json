@@ -1,7 +1,3 @@
 {
-  "installCommand": "npm run install:app",
-  "buildCommand": "npm run build",
-  "outputDirectory": "QuantumChem-Ai-Lab/quantumchem-ai-lab/dist",
-  "framework": "vite",
-
+  "framework": "vite"
 }
