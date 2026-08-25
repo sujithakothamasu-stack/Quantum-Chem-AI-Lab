@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { askAI } from "./ai";
 import MoleculeViewer from "./MoleculeViewer";
 
@@ -14,24 +14,19 @@ import {
   Beaker,
   BookOpenCheck,
   LogOut,
-  Settings,
-  Key,
 } from "lucide-react";
 
 export default function App({ user, onLogout }) {
   const [darkMode, setDarkMode] = useState(false);
 
+  useEffect(() => {
+    localStorage.removeItem("openrouter_api_key");
+  }, []);
+
   // AI
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem("openrouter_api_key") || "");
-  const [showSettings, setShowSettings] = useState(false);
-
-  const handleSaveApiKey = (val) => {
-    setApiKey(val);
-    localStorage.setItem("openrouter_api_key", val);
-  };
 
   // Molecules
   const [moleculeName, setMoleculeName] = useState("water");
@@ -127,7 +122,7 @@ export default function App({ user, onLogout }) {
 
     setLoading(true);
 
-    const res = await askAI(question, apiKey);
+    const res = await askAI(question);
 
     setAnswer(res);
 
@@ -276,64 +271,12 @@ export default function App({ user, onLogout }) {
             ? "bg-[#111827] border-slate-800" 
             : "bg-white border-slate-100"
         }`}>
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex gap-4 items-center">
-              <Brain className="text-cyan-400 w-10 h-10" />
-              <h2 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-                AI Tutor
-              </h2>
-            </div>
-            <button
-              onClick={() => setShowSettings(!showSettings)}
-              className={`p-2 rounded-xl border transition-all ${
-                showSettings 
-                  ? "bg-cyan-500/10 border-cyan-400 text-cyan-400" 
-                  : darkMode 
-                    ? "bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700" 
-                    : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
-              }`}
-              title="Configure API Key"
-            >
-              <Settings size={20} />
-            </button>
+          <div className="flex gap-4 items-center mb-6">
+            <Brain className="text-cyan-400 w-10 h-10" />
+            <h2 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+              AI Tutor
+            </h2>
           </div>
-
-          {showSettings && (
-            <div className={`mb-6 p-4 rounded-2xl border transition-all ${
-              darkMode 
-                ? "bg-slate-900/50 border-slate-800 text-slate-350" 
-                : "bg-slate-50 border-slate-200 text-slate-700"
-            }`}>
-              <label className="block text-sm font-semibold mb-2 flex items-center gap-1.5">
-                <Key size={16} className="text-cyan-400" />
-                Configure OpenRouter API Key
-              </label>
-              <p className={`text-xs mb-3 ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
-                If provided, we query GPT-3.5 via OpenRouter. Otherwise, the tutor operates in smart local chemistry offline fallback mode.
-              </p>
-              <div className="flex gap-3">
-                <input
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => handleSaveApiKey(e.target.value)}
-                  placeholder="sk-or-v1-..."
-                  className={`flex-1 px-4 py-2 border rounded-xl text-sm focus:outline-none focus:border-cyan-400 ${
-                    darkMode 
-                      ? "bg-slate-955 border-slate-800 text-white" 
-                      : "bg-white border-slate-200 text-slate-800"
-                  }`}
-                />
-                {apiKey && (
-                  <button
-                    onClick={() => handleSaveApiKey("")}
-                    className="px-4 py-2 bg-red-500 hover:bg-red-650 text-white rounded-xl text-sm font-bold transition"
-                  >
-                    Clear Key
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
 
           <div className="flex gap-4">
             <input
@@ -484,16 +427,27 @@ export default function App({ user, onLogout }) {
 
       {/* QUIZ */}
       <section className="max-w-4xl mx-auto px-6 pb-20">
-        <div className="rounded-3xl p-8 shadow-xl bg-white dark:bg-[#111827]">
-          <h2 className="text-3xl font-bold text-cyan-500 mb-4">
-            Quiz Arena
-          </h2>
-
-          <div className="mb-4">
-            Score: {score}
+        <div className={`rounded-3xl p-8 shadow-xl border transition-all ${
+          darkMode 
+            ? "bg-[#111827] border-slate-800 text-white" 
+            : "bg-white border-slate-100 text-slate-900"
+        }`}>
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-3xl font-bold text-cyan-400">
+              Quiz Arena
+            </h2>
+            <div className={`px-4 py-1.5 rounded-full text-sm font-semibold border ${
+              darkMode 
+                ? "bg-slate-900 border-slate-800 text-cyan-400" 
+                : "bg-slate-50 border-slate-200 text-cyan-600"
+            }`}>
+              Score: {score}
+            </div>
           </div>
 
-          <h3 className="text-xl font-bold mb-6">
+          <h3 className={`text-xl font-bold mb-6 ${
+            darkMode ? "text-slate-100" : "text-slate-800"
+          }`}>
             {
               quizQuestions[currentQuestion]
                 .question
@@ -510,7 +464,11 @@ export default function App({ user, onLogout }) {
                 onClick={() =>
                   handleAnswer(opt)
                 }
-                className="border p-4 rounded-xl hover:bg-cyan-50 text-black"
+                className={`border p-4 rounded-xl text-left font-medium transition-all ${
+                  darkMode 
+                    ? "bg-slate-900/80 border-slate-800 text-slate-200 hover:bg-cyan-500/10 hover:border-cyan-400 hover:text-cyan-400" 
+                    : "bg-slate-50 border-slate-200 text-slate-800 hover:bg-cyan-50 hover:border-cyan-300 hover:text-cyan-600"
+                }`}
               >
                 {opt}
               </button>
@@ -518,8 +476,10 @@ export default function App({ user, onLogout }) {
           </div>
 
           {showResult && (
-            <div className="mt-6">
-              <h3 className="text-xl font-bold">
+            <div className="mt-6 flex justify-between items-center">
+              <h3 className={`text-xl font-bold ${
+                answerStatus.includes("Correct") ? "text-emerald-400" : "text-amber-400"
+              }`}>
                 {answerStatus}
               </h3>
 
@@ -527,7 +487,7 @@ export default function App({ user, onLogout }) {
                 onClick={
                   handleNextQuestion
                 }
-                className="mt-4 px-6 py-3 bg-cyan-500 text-white rounded-xl"
+                className="px-6 py-3 bg-cyan-500 hover:bg-cyan-400 text-white font-bold rounded-xl transition shadow-lg shadow-cyan-500/20"
               >
                 Next →
               </button>

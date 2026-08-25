@@ -43,48 +43,44 @@ const fallbacks = [
   }
 ];
 
-export async function askAI(question, customApiKey) {
-  const envApiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
-  const apiKey = customApiKey || envApiKey;
+export async function askAI(question) {
+  const envApiKey = import.meta.env.VITE_OPENROUTER_API_KEY || import.meta.env.VITE_OPENAI_API_KEY;
 
-  if (!apiKey) {
-    // Look for matching keywords for offline help
-    const cleanQuestion = question.toLowerCase();
-    for (const item of fallbacks) {
-      if (item.keywords.some(keyword => cleanQuestion.includes(keyword))) {
-        return `[Offline Mode] ${item.response}`;
-      }
+  if (envApiKey) {
+    try {
+      const client = new OpenAI({
+        baseURL: "https://openrouter.ai/api/v1",
+        apiKey: envApiKey,
+        dangerouslyAllowBrowser: true,
+      });
+
+      const completion = await client.chat.completions.create({
+        model: "openai/gpt-3.5-turbo",
+        messages: [
+          {
+            role: "system",
+            content: "You are a smart chemistry AI tutor helping students learn easily.",
+          },
+          {
+            role: "user",
+            content: question,
+          },
+        ],
+      });
+
+      return completion.choices[0].message.content;
+    } catch (error) {
+      console.error("API error, using local tutor model:", error);
     }
-    
-    return `[Offline Mode] Chemistry is the branch of science concerned with the substances of which matter is composed, the investigation of their properties and reactions, and the use of such reactions to form new substances.
-
-Please configure your OpenRouter API Key in the box below to activate full AI Tutor features!`;
   }
 
-  try {
-    const client = new OpenAI({
-      baseURL: "https://openrouter.ai/api/v1",
-      apiKey: apiKey,
-      dangerouslyAllowBrowser: true,
-    });
-
-    const completion = await client.chat.completions.create({
-      model: "openai/gpt-3.5-turbo",
-      messages: [
-        {
-          role: "system",
-          content: "You are a smart chemistry AI tutor helping students learn easily.",
-        },
-        {
-          role: "user",
-          content: question,
-        },
-      ],
-    });
-
-    return completion.choices[0].message.content;
-  } catch (error) {
-    console.error(error);
-    return `OpenRouter API Error: ${error.message || "Failed to fetch response"}. Please check your API key validity.`;
+  // Look for matching keywords for smart tutor responses
+  const cleanQuestion = question.toLowerCase();
+  for (const item of fallbacks) {
+    if (item.keywords.some(keyword => cleanQuestion.includes(keyword))) {
+      return item.response;
+    }
   }
+
+  return "Chemistry is the branch of science concerned with the substances of which matter is composed, the investigation of their properties and reactions, and the use of such reactions to form new substances. Feel free to ask about water, acids, bases, chemical bonds, organic chemistry, reactions, or quantum orbitals!";
 }
